@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Find your herd</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c3322;--deep:#072116;--ink:#fdf6e3;--leaf:#1f6b3a;--leaf2:#2f8a49;--gold:#f6c343;--a:#f2a516;--a2:#8a5a0c}
@@ -12,7 +13,7 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;overflow-y:auto;display:flex;flex-direction:column;min-height:100%}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(10px,2.4vh,20px);padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
-h1,.name,.sound{font-family:"Luckiest Guy","Chalkboard SE","Marker Felt","Arial Black",Impact,sans-serif;font-weight:400;letter-spacing:.02em;margin:0;line-height:1.05}
+h1,.name,.sound{font-family:"Luckiest Guy","Arial Black",Impact,sans-serif;font-weight:400;letter-spacing:.02em;margin:0;line-height:1.05}
 h1{font-size:clamp(26px,7vw,40px);color:var(--gold);text-shadow:0 3px 0 var(--deep)}
 .sub{margin:0;font-weight:600;opacity:.85;font-size:16px}
 .card{width:min(100%,420px);background:var(--a);color:#1b1206;border-radius:28px;padding:clamp(18px,4vh,30px) 20px clamp(20px,4vh,30px);box-shadow:0 10px 0 var(--a2),0 22px 40px rgba(0,0,0,.45);border:4px solid #1b1206;transition:background .2s}
@@ -22,7 +23,7 @@ h1{font-size:clamp(26px,7vw,40px);color:var(--gold);text-shadow:0 3px 0 var(--de
 .say{margin:clamp(10px,2vh,18px) 0 4px;font-weight:800;font-size:16px}
 .sound{font-size:clamp(30px,9vw,44px);background:#1b1206;color:var(--ink);display:inline-block;padding:.22em .5em .12em;border-radius:14px;transform:rotate(-2deg)}
 .how{margin:10px 0 0;font-weight:700;font-size:16px}
-.rule{font-family:"Luckiest Guy","Chalkboard SE","Marker Felt","Arial Black",Impact,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--deep)}
+.rule{font-family:"Luckiest Guy","Arial Black",Impact,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--deep)}
 .rule b{display:block;font-weight:400;color:var(--ink)}
 .foot{margin:0;font-size:14px;opacity:.75;max-width:34ch}
 .shuffle .emo{animation:bob .12s infinite alternate}
@@ -85,33 +86,43 @@ h1{font-size:clamp(26px,7vw,40px);color:var(--gold);text-shadow:0 3px 0 var(--de
 
   if (location.hash === '#reset') { try { localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
 
-  const reveal = pick => {
-    put(pick.k);
-    if (reduce) { show(pick); return; }
-    card.classList.add('shuffle');
-    $('you').textContent = 'Choosing your animal…';
-    let i = 0;
-    const t = setInterval(() => { show(A[i++ % A.length]); }, 110);
-    setTimeout(() => {
-      clearInterval(t);
-      card.classList.remove('shuffle');
-      $('you').textContent = 'Your animal is';
-      show(pick);
-      card.classList.add('landed');
-    }, 1600);
+  const NS = 'https://abacus.jasoncameron.dev';
+  const SPACE = 'lottotech-herd-2026';
+  const counts = () => {
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 2500);
+    return Promise.all(A.map(a => fetch(`${NS}/get/${SPACE}/${a.k}`, {signal: ctl.signal, cache: 'no-store'})
+      .then(r => r.ok ? r.json() : {value: 0}).then(d => Math.max(0, d.value | 0))));
   };
   const saved = A.find(a => a.k === get());
-  if (saved) show(saved);
-  else card.style.visibility = 'hidden';
-  fetch('/api/me' + (saved ? '?a=' + saved.k : ''), {cache: 'no-store'})
-    .then(r => r.json())
-    .then(d => {
-      const a = A.find(x => x.k === d.animal) || A[rnd(A.length)];
-      card.style.visibility = '';
-      if (saved && saved.k === a.k) return;
-      reveal(a);
-    })
-    .catch(() => { card.style.visibility = ''; if (!saved) reveal(A[rnd(A.length)]); });
+  if (saved) {
+    show(saved);
+  } else {
+    let pick = null;
+    // Give the smallest herd the next guest, so herds stay even. Falls back to random.
+    const choose = counts().then(c => {
+      const low = Math.min(...c);
+      const ids = c.map((v, i) => v === low ? i : -1).filter(i => i >= 0);
+      return A[ids[rnd(ids.length)]];
+    }).catch(() => A[rnd(A.length)]);
+    const finish = p => {
+      put(p.k);
+      fetch(`${NS}/hit/${SPACE}/${p.k}`, {cache: 'no-store', keepalive: true}).catch(() => {});
+      card.classList.remove('shuffle');
+      $('you').textContent = 'Your animal is';
+      show(p);
+      if (!reduce) card.classList.add('landed');
+    };
+    if (reduce) { choose.then(finish); }
+    else {
+      card.classList.add('shuffle');
+      $('you').textContent = 'Choosing your animal…';
+      let i = 0;
+      const t = setInterval(() => { show(A[i++ % A.length]); }, 110);
+      const wait = new Promise(r => setTimeout(r, 1600));
+      Promise.all([choose, wait]).then(([p]) => { clearInterval(t); finish(p); });
+    }
+  }
 }
 </script>
 </body>

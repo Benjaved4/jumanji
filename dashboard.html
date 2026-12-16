@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find your herd · dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 30%,#145238,#072116 75%);color:#fdf6e3;font:18px/1.4 Nunito,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4vw;align-items:center;padding:4vh 5vw}
+h1,.big,.n{font-family:"Luckiest Guy","Chalkboard SE","Marker Felt","Arial Black",Impact,sans-serif;font-weight:400;margin:0;line-height:1.05}
+h1{font-size:clamp(40px,6vw,88px);color:#f6c343;text-shadow:0 4px 0 #031009}
+.qr{background:#fff;border-radius:28px;padding:22px;border:6px solid #f6c343;box-shadow:0 14px 0 #031009;width:min(100%,72vh);aspect-ratio:1;margin:auto}
+.qr svg{width:100%;height:100%;display:block}
+.url{text-align:center;margin:18px 0 0;font-size:clamp(16px,1.6vw,24px);font-weight:800;opacity:.85}
+.big{font-size:clamp(28px,3.6vw,54px);margin:18px 0 26px}
+.big b{font-weight:400;color:#f6c343}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.6em;align-items:center;gap:14px;margin:12px 0;font-size:clamp(18px,2vw,28px);font-weight:800}
+.row .e{font-size:1.9em;line-height:1}
+.bar{height:28px;background:rgba(255,255,255,.12);border-radius:14px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:14px;transition:width .4s}
+.n{text-align:right}
+.tot{margin:22px 0 0;font-size:20px;opacity:.85}
+.ctl{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid #fdf6e3;background:transparent;color:#fdf6e3;cursor:pointer}
+button:focus-visible{outline:3px solid #f6c343;outline-offset:2px}
+button.go{background:#ff5a4a;border-color:#ff5a4a}
+#ask{display:none}
+@media(max-width:800px){body{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<section>
+  <div class="qr" id="qr" role="img" aria-label="QR code to join the game"></div>
+  <p class="url" id="url">benjaved4.github.io/jumanji</p>
+</section>
+<section>
+  <h1>Find your herd</h1>
+  <p class="big">Scan the code.<br><b>No talking!</b> Just make your animal's sound.</p>
+  <div id="rows"></div>
+  <p class="tot" id="tot">Loading…</p>
+  <p class="tot" id="err" hidden>Can't reach the counter right now. Retrying…</p>
+  <div class="ctl">
+    <button id="reset" type="button">Start counting from zero</button> <button id="all" type="button" hidden>Show all-time count</button>
+    <span id="ask">Hide everyone counted so far (on this laptop only)? <button class="go" id="yes" type="button">Yes, start from zero</button> <button id="no" type="button">Cancel</button></span>
+  </div>
+</section>
+<script src="qrcode.js"></script>
+<script>
+{
+  const GAME = 'https://benjaved4.github.io/jumanji/';
+  const NS = 'https://abacus.jasoncameron.dev', SPACE = 'lottotech-herd-2026', BK = 'herd-baseline-v1';
+  const A = [['lion','🦁','Lions','#f2a516'],['monkey','🐒','Monkeys','#c9824a'],['elephant','🐘','Elephants','#a9b8c4'],['parrot','🦜','Parrots','#ff5a4a']];
+  const $ = id => document.getElementById(id);
+  try { const q = qrcode(0, 'M'); q.addData(GAME); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize: 8, margin: 2, scalable: true}); }
+  catch (e) { $('qr').textContent = GAME; }
+  const getBase = () => { try { return JSON.parse(localStorage.getItem(BK)) || null; } catch (e) { return null; } };
+  const setBase = v => { try { v ? localStorage.setItem(BK, JSON.stringify(v)) : localStorage.removeItem(BK); } catch (e) {} };
+  $('rows').innerHTML = A.map(a => `<div class="row"><span class="e" title="${a[2]}">${a[1]}</span><div><div class="bar"><i id="b-${a[0]}" style="width:0;background:${a[3]}"></i></div></div><span class="n" id="n-${a[0]}">0</span></div>`).join('');
+  let raw = null;
+  const draw = () => {
+    if (!raw) return;
+    const base = getBase() || {};
+    const c = {}; A.forEach(a => c[a[0]] = Math.max(0, raw[a[0]] - (base[a[0]] || 0)));
+    const total = Object.values(c).reduce((x, y) => x + y, 0);
+    const max = Math.max(1, ...Object.values(c));
+    A.forEach(a => { $('n-' + a[0]).textContent = c[a[0]]; $('b-' + a[0]).style.width = (c[a[0]] / max * 100) + '%'; });
+    $('tot').textContent = total + (total === 1 ? ' guest has' : ' guests have') + ' their animal' + (getBase() ? ' (since you started from zero)' : '');
+    $('all').hidden = !getBase();
+  };
+  const tick = () => Promise.all(A.map(a => fetch(`${NS}/get/${SPACE}/${a[0]}`, {cache: 'no-store'})
+      .then(r => r.status === 404 ? {value: 0} : r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => [a[0], Math.max(0, d.value | 0)])))
+    .then(list => { raw = Object.fromEntries(list); $('err').hidden = true; draw(); })
+    .catch(() => { $('err').hidden = false; });
+  tick(); setInterval(tick, 3000);
+  $('reset').onclick = () => { $('ask').style.display = 'inline'; $('reset').hidden = true; };
+  $('no').onclick = () => { $('ask').style.display = 'none'; $('reset').hidden = false; };
+  $('yes').onclick = () => { if (raw) setBase(raw); $('no').onclick(); draw(); };
+  $('all').onclick = () => { setBase(null); draw(); };
+}
+</script>
+</body>
+</html>
