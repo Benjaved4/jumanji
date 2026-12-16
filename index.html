@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find your herd</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c3322;--deep:#072116;--ink:#fdf6e3;--leaf:#1f6b3a;--leaf2:#2f8a49;--gold:#f6c343;--a:#f2a516;--a2:#8a5a0c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;overflow-y:auto;display:flex;flex-direction:column;min-height:100%}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(10px,2.4vh,20px);padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1,.name,.sound{font-family:"Luckiest Guy","Chalkboard SE","Marker Felt","Arial Black",Impact,sans-serif;font-weight:400;letter-spacing:.02em;margin:0;line-height:1.05}
+h1{font-size:clamp(26px,7vw,40px);color:var(--gold);text-shadow:0 3px 0 var(--deep)}
+.sub{margin:0;font-weight:600;opacity:.85;font-size:16px}
+.card{width:min(100%,420px);background:var(--a);color:#1b1206;border-radius:28px;padding:clamp(18px,4vh,30px) 20px clamp(20px,4vh,30px);box-shadow:0 10px 0 var(--a2),0 22px 40px rgba(0,0,0,.45);border:4px solid #1b1206;transition:background .2s}
+.you{margin:0;font-weight:800;font-size:16px}
+.emo{font-size:clamp(110px,30vh,190px);line-height:1.1;display:block;filter:drop-shadow(0 8px 0 rgba(0,0,0,.25))}
+.name{font-size:clamp(46px,14vw,68px);color:#1b1206}
+.say{margin:clamp(10px,2vh,18px) 0 4px;font-weight:800;font-size:16px}
+.sound{font-size:clamp(30px,9vw,44px);background:#1b1206;color:var(--ink);display:inline-block;padding:.22em .5em .12em;border-radius:14px;transform:rotate(-2deg)}
+.how{margin:10px 0 0;font-weight:700;font-size:16px}
+.rule{font-family:"Luckiest Guy","Chalkboard SE","Marker Felt","Arial Black",Impact,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--deep)}
+.rule b{display:block;font-weight:400;color:var(--ink)}
+.foot{margin:0;font-size:14px;opacity:.75;max-width:34ch}
+.shuffle .emo{animation:bob .12s infinite alternate}
+@keyframes bob{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.06)}}
+.landed{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.shuffle .emo,.landed{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145238"/><stop offset="1" stop-color="#072116"/></linearGradient>
+<g id="lf"><path d="M0 0C30-28 86-30 120 0 86 30 30 28 0 0Z"/><path d="M0 0H112" stroke="#072116" stroke-width="3" fill="none" opacity=".5"/></g></defs>
+<rect width="400" height="800" fill="url(#sky)"/>
+<g fill="#0f4229"><circle cx="40" cy="640" r="120"/><circle cx="210" cy="700" r="140"/><circle cx="380" cy="630" r="120"/></g>
+<g fill="none" stroke="#3b2a12" stroke-width="5" stroke-linecap="round"><path d="M60-10C40 120 90 200 70 330"/><path d="M345-10C365 90 320 170 340 260"/></g>
+<g fill="var(--leaf2)"><use href="#lf" transform="translate(-20 40) rotate(20)"/><use href="#lf" transform="translate(-30 140) rotate(-10) scale(.9)"/><use href="#lf" transform="translate(420 70) rotate(160)"/><use href="#lf" transform="translate(430 190) rotate(195) scale(.85)"/><use href="#lf" transform="translate(70 330) rotate(70) scale(.5)"/><use href="#lf" transform="translate(340 260) rotate(110) scale(.5)"/></g>
+<g fill="var(--leaf)"><use href="#lf" transform="translate(-40 600) rotate(-30) scale(1.3)"/><use href="#lf" transform="translate(440 560) rotate(210) scale(1.3)"/><use href="#lf" transform="translate(120 820) rotate(-80) scale(1.1)"/><use href="#lf" transform="translate(290 830) rotate(-110) scale(1.1)"/><use href="#lf" transform="translate(-30 -20) rotate(50) scale(1.1)"/><use href="#lf" transform="translate(430 -20) rotate(130) scale(1.1)"/></g>
+</svg>
+<main>
+  <h1>Find your herd</h1>
+  <section class="card" id="card" aria-live="polite">
+    <p class="you" id="you">Your animal is</p>
+    <span class="emo" id="emo" role="img" aria-label="">🦁</span>
+    <p class="name" id="name">Lion</p>
+    <p class="say">Your sound</p>
+    <p class="sound" id="sound">ROARRR!</p>
+    <p class="how" id="how">Big, deep roar. Claws up!</p>
+  </section>
+  <p class="rule">No talking!<b>Find your herd!</b></p>
+  <p class="foot">Keep this screen to yourself. Make your sound until every lion is together.</p>
+</main>
+<script>
+{
+  const A = [
+    {k:'lion', e:'🦁', n:'Lion', s:'ROARRR!', h:'Big, deep roar. Claws up!', c:'#f2a516', d:'#8a5a0c'},
+    {k:'monkey', e:'🐒', n:'Monkey', s:'OOH OOH AAH AAH!', h:'High and fast. Scratch your head!', c:'#c9824a', d:'#6b3d17'},
+    {k:'elephant', e:'🐘', n:'Elephant', s:'PAWOOOO!', h:'Trumpet it loud. Arm up like a trunk!', c:'#a9b8c4', d:'#56636e'},
+    {k:'parrot', e:'🦜', n:'Parrot', s:'SQUAWK! SQUAWK!', h:'Sharp and squeaky. Flap your wings!', c:'#ff5a4a', d:'#9b2016'}
+  ];
+  const KEY = 'herd-animal-v1';
+  const $ = id => document.getElementById(id);
+  const card = $('card');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const put = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const rnd = n => { try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
+
+  const show = a => {
+    card.style.background = a.c;
+    card.style.boxShadow = `0 10px 0 ${a.d},0 22px 40px rgba(0,0,0,.45)`;
+    $('emo').textContent = a.e;
+    $('emo').setAttribute('aria-label', a.n);
+    $('name').textContent = a.n;
+    $('sound').textContent = a.s;
+    $('how').textContent = a.h;
+    document.querySelector('.foot').textContent = `Keep this screen to yourself. Make your sound until every ${a.n.toLowerCase()} is together.`;
+  };
+
+  if (location.hash === '#reset') { try { localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+
+  const reveal = pick => {
+    put(pick.k);
+    if (reduce) { show(pick); return; }
+    card.classList.add('shuffle');
+    $('you').textContent = 'Choosing your animal…';
+    let i = 0;
+    const t = setInterval(() => { show(A[i++ % A.length]); }, 110);
+    setTimeout(() => {
+      clearInterval(t);
+      card.classList.remove('shuffle');
+      $('you').textContent = 'Your animal is';
+      show(pick);
+      card.classList.add('landed');
+    }, 1600);
+  };
+  const saved = A.find(a => a.k === get());
+  if (saved) show(saved);
+  else card.style.visibility = 'hidden';
+  fetch('/api/me' + (saved ? '?a=' + saved.k : ''), {cache: 'no-store'})
+    .then(r => r.json())
+    .then(d => {
+      const a = A.find(x => x.k === d.animal) || A[rnd(A.length)];
+      card.style.visibility = '';
+      if (saved && saved.k === a.k) return;
+      reveal(a);
+    })
+    .catch(() => { card.style.visibility = ''; if (!saved) reveal(A[rnd(A.length)]); });
+}
+</script>
+</body>
+</html>
